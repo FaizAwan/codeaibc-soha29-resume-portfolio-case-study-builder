@@ -27,12 +27,12 @@
       <nav class="case-list" id="case-list" aria-label="Case study list"></nav>
 
       <div class="sidebar-footer">
-        <button class="btn btn-ghost btn-block" id="btn-settings">⚙ Settings</button>
         <div class="io-row">
-          <button class="btn btn-ghost" id="btn-export" title="Export JSON backup">Export</button>
-          <button class="btn btn-ghost" id="btn-import" title="Import JSON backup">Import</button>
+          <button class="btn btn-ghost" id="btn-export" title="Export JSON backup">Export JSON</button>
+          <button class="btn btn-ghost" id="btn-import" title="Import JSON backup">Import JSON</button>
           <input type="file" id="file-import" accept="application/json" hidden />
         </div>
+        <button class="btn btn-ghost btn-block" id="btn-reset" title="Restore the sample case studies">Reset Demo Data</button>
       </div>
     </aside>
 
@@ -42,16 +42,18 @@
         <div class="saved-indicator" id="saved-indicator" aria-live="polite">
           <span class="dot"></span><span id="saved-text">Saved</span>
         </div>
+
         <div class="view-toggle" role="tablist" aria-label="View mode">
-          <button class="seg active" data-view="split" role="tab" aria-selected="true" title="Split view (Ctrl+\\)">Split</button>
-          <button class="seg" data-view="editor" role="tab" aria-selected="false" title="Editor only">Editor</button>
-          <button class="seg" data-view="preview" role="tab" aria-selected="false" title="Preview only">Preview</button>
+          <button class="seg active" data-view="split" role="tab" aria-selected="true" title="Split editor and preview (Ctrl+\\)">Split Editor</button>
+          <button class="seg" data-view="case" role="tab" aria-selected="false" title="Case study preview">Case Study</button>
+          <button class="seg" data-view="snapshot" role="tab" aria-selected="false" title="Resume snapshot">Resume Snapshot</button>
         </div>
+
         <div class="topbar-actions">
           <button class="btn btn-ghost" id="btn-duplicate" title="Duplicate case study">Duplicate</button>
           <button class="btn btn-ghost btn-danger-text" id="btn-delete" title="Delete case study">Delete</button>
           <button class="btn btn-ghost" id="btn-copy-md">Copy Markdown</button>
-          <button class="btn btn-ghost" id="btn-copy-bullets">Copy Resume Bullets</button>
+          <button class="btn btn-ghost" id="btn-copy-bullets">Copy Bullets</button>
           <button class="btn btn-primary" id="btn-print">Print / Save PDF</button>
         </div>
       </header>
@@ -62,13 +64,13 @@
         <button class="btn btn-primary" id="btn-new-empty">+ New case study</button>
       </div>
 
-      <div class="workbench" id="workbench">
+      <div class="workbench mode-split" id="workbench">
         <!-- Editor pane -->
         <section class="pane pane-editor" id="pane-editor" aria-label="Editor">
           <div class="tabs" role="tablist">
             <button class="tab active" data-tab="case" role="tab" aria-selected="true">Case Study</button>
             <button class="tab" data-tab="meta" role="tab" aria-selected="false">Project Details</button>
-            <button class="tab" data-tab="snapshot" role="tab" aria-selected="false">Resume Snapshot</button>
+            <button class="tab" data-tab="bullets" role="tab" aria-selected="false">Resume Bullets</button>
           </div>
 
           <!-- Case study sections -->
@@ -80,9 +82,9 @@
           <!-- Metadata -->
           <div class="tab-panel hidden" data-panel="meta">
             <form id="meta-form" class="form-grid" autocomplete="off">
-              <label class="field">
+              <label class="field span-2">
                 <span>Title</span>
-                <input class="input" name="title" required />
+                <input class="input" name="title" required maxlength="120" />
               </label>
               <label class="field">
                 <span>Role / Type</span>
@@ -94,24 +96,19 @@
               </label>
               <label class="field">
                 <span>Status</span>
-                <select class="input" name="status">
-                  <option>Draft</option>
-                  <option>In progress</option>
-                  <option>Shipped</option>
-                  <option>Archived</option>
-                </select>
+                <select class="input" name="status" id="status-select"></select>
               </label>
-              <label class="field span-2">
-                <span>Elevator pitch (1 line)</span>
+              <label class="field">
+                <span>Elevator pitch <small id="pitch-count">0/160</small></span>
                 <input class="input" name="pitch" maxlength="160" placeholder="One sentence that sells the project" />
               </label>
-              <label class="field span-2">
+              <div class="field span-2">
                 <span>Tech stack / tools <small>(press Enter or comma to add)</small></span>
                 <div class="chip-input" id="chip-input">
                   <div class="chips" id="chips"></div>
                   <input class="chip-field" id="chip-field" placeholder="React, PostgreSQL…" />
                 </div>
-              </label>
+              </div>
               <label class="field">
                 <span>Live URL</span>
                 <input class="input" type="url" name="live" placeholder="https://" />
@@ -127,21 +124,23 @@
             </form>
           </div>
 
-          <!-- Resume snapshot -->
-          <div class="tab-panel hidden" data-panel="snapshot">
-            <div class="snapshot-header">
-              <p class="muted">Concise, action-oriented bullets generated from your case study. Edit the draft below; it is not overwritten automatically.</p>
-              <button class="btn btn-ghost" id="btn-regen-snapshot">Regenerate</button>
+          <!-- Resume bullets manager -->
+          <div class="tab-panel hidden" data-panel="bullets">
+            <div class="bullets-head">
+              <p class="muted">Concise, action-oriented bullets for your resume. Drag-free reordering: use the arrows.</p>
+              <button class="btn btn-primary" id="btn-gen-bullets">✦ Generate from case study</button>
             </div>
-            <label class="field">
-              <span>Summary</span>
-              <textarea class="input textarea" id="snap-summary" rows="3"></textarea>
-            </label>
-            <label class="field">
-              <span>Resume bullets <small>(one per line)</small></span>
-              <textarea class="input textarea" id="snap-bullets" rows="10"></textarea>
-            </label>
-            <button class="btn btn-primary" id="btn-save-snapshot">Save snapshot edits</button>
+            <div class="bullet-add">
+              <input class="input" id="bullet-new" placeholder="Add a bullet, e.g. Cut incidents 92% by redesigning…" maxlength="240" />
+              <button class="btn btn-ghost" id="btn-add-bullet">Add</button>
+            </div>
+            <ol class="bullet-list" id="bullet-list"></ol>
+            <div class="summary-box">
+              <label class="field">
+                <span>Resume summary <small id="summary-count">0 words</small></span>
+                <textarea class="input textarea" id="snap-summary" rows="3" placeholder="A two-sentence summary of this project for your resume."></textarea>
+              </label>
+            </div>
           </div>
         </section>
 
@@ -153,31 +152,7 @@
     </main>
 
     <!-- Settings modal -->
-    <div class="modal hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div class="modal-card">
-        <header class="modal-head">
-          <h3 id="settings-title">Settings</h3>
-          <button class="icon-btn" data-close aria-label="Close">✕</button>
-        </header>
-        <form id="settings-form" class="form-grid">
-          <label class="field span-2">
-            <span>AI Polish endpoint <small>(optional — leave empty to use the built-in local polisher)</small></span>
-            <input class="input" name="endpoint" type="url" placeholder="https://your-api.example.com/polish" />
-          </label>
-          <label class="field span-2">
-            <span>API key <small>(sent as Bearer token, stored only in this browser)</small></span>
-            <input class="input" name="apiKey" type="password" placeholder="sk-…" />
-          </label>
-        </form>
-        <footer class="modal-foot">
-          <button class="btn btn-ghost" data-close>Cancel</button>
-          <button class="btn btn-primary" id="btn-save-settings">Save</button>
-        </footer>
-      </div>
-    </div>
-
-    <!-- Confirm modal -->
-    <div class="modal hidden" id="modal-confirm" role="dialog" aria-modal="true">
+    <div class="modal hidden" id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
       <div class="modal-card modal-sm">
         <p id="confirm-text">Are you sure?</p>
         <footer class="modal-foot">
